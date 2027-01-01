@@ -159,6 +159,12 @@ export const useWebSocket = (storeId: string) => {
 
       useStore.getState().addMessage(message);
 
+      // In mock mode there is no backend, so the mock socket plays the reply
+      if (API_CONFIG.USE_MOCK_API) {
+        wsClientRef.current.sendMessage(messageType, content);
+        return;
+      }
+
       // Send via HTTP POST to /api/message (not through WebSocket!)
       // The backend will process and stream updates via WebSocket
       try {

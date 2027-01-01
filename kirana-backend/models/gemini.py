@@ -19,7 +19,12 @@ class ReasoningStep(BaseModel):
         "PRICE_COMPARISON",
         "ORDER_GENERATION",
         "INVENTORY_UPDATE",
-        "UDHAAR_UPDATE"
+        "UDHAAR_UPDATE",
+        "INVENTORY_COMPARISON",
+        "TRANSACTION_EXTRACTION",
+        "PRODUCT_MATCHING",
+        "INTENT_DETECTION",
+        "ENTITY_EXTRACTION"
     ] = Field(..., description="Type of reasoning step")
     icon: str = Field(..., description="Emoji icon for UI")
     title: str = Field(..., description="Step title")

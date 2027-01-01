@@ -4,7 +4,7 @@ An AI assistant for India's neighbourhood kirana stores. The owner sends a shelf
 
 Built for the Gemini 3 Hackathon in February 2026.
 
-![KiranaGPT with a WhatsApp-style chat on the left, the AI reasoning panel in the middle, and the day's profit and loss on the right](docs/images/overview.webp)
+![A shelf photo turned into an order: the WhatsApp-style chat on the left, the AI reasoning steps in the middle, and the order split across four distributors on the right](docs/images/overview.webp)
 
 ## What it does
 
@@ -19,7 +19,7 @@ Built for the Gemini 3 Hackathon in February 2026.
 | --- | --- | --- |
 | ![Inventory tracker listing products by stock status](docs/images/inventory.webp) | ![Udhaar tracker with the amount each customer owes](docs/images/udhaar.webp) | ![Forecast chart of demand against projected stock](docs/images/forecast.webp) |
 
-The screenshots use the sample store that ships with the repo.
+The screenshots use demo mode and the sample store that ships with the repo.
 
 ## How it works
 
@@ -45,7 +45,7 @@ Gemini reads the input. Plain Python in `kirana-backend/core` handles stock, for
 
 ## Run it locally
 
-You need Python 3.12, Node.js 20.9 or later, and a [Gemini API key](https://aistudio.google.com/apikey).
+You need Python 3.12, Node.js 20.9 or later, and a [Gemini API key](https://aistudio.google.com/apikey). To look around without a key, use demo mode below.
 
 **Backend**
 
@@ -72,14 +72,17 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). API documentation is at [localhost:8000/docs](http://localhost:8000/docs).
 
+### Without an API key
+
+- **Demo mode:** set `DEMO_MODE=true` in `kirana-backend/.env` and leave the placeholder keys. Photos and voice notes get saved replies, and orders are still calculated from the sample store.
+- **Frontend only:** set `NEXT_PUBLIC_USE_MOCK_API=true` in `kirana-frontend/.env.local`. No backend is needed.
+
 ## Project status
 
 This is a hackathon prototype.
 
 - The chat is a WhatsApp-style screen. It is not connected to WhatsApp.
-- `npm run dev` works, but `npm run build` stops on a type error in `lib/mockData.ts`.
-- The backend's integration tests pass. Many older unit tests still call earlier versions of its functions and fail.
-- `DEMO_MODE=true` does not yet return its saved reply for photos.
+- The backend's integration and demo mode tests pass. Many older unit tests still call earlier versions of its functions and fail.
 
 ## More documentation
 
