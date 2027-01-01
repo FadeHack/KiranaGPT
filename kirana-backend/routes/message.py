@@ -26,6 +26,21 @@ import json
 router = APIRouter(prefix="/api", tags=["messages"])
 
 
+async def stream_reasoning_steps(ws_manager, store_id: str, steps):
+    """Send reasoning steps, given as ReasoningStep objects or dicts, to the store's clients"""
+    for step in steps:
+        data = step if isinstance(step, dict) else step.model_dump()
+        await ws_manager.send_reasoning_step(
+            store_id,
+            data.get("step_type", "ANALYSIS"),
+            data.get("description", ""),
+            data.get("details") or {},
+            icon=data.get("icon"),
+            step_number=data.get("step_number"),
+            title=data.get("title") or None
+        )
+
+
 async def process_message_background(
     message: MessageInput,
     message_id: str,
@@ -97,32 +112,9 @@ async def process_message_background(
 
             # Stream reasoning steps if Gemini detected momentum
             if response.structured_data.get("reasoning_steps"):
-                for step in response.structured_data["reasoning_steps"]:
-                    # Handle both dict and object formats
-                    if isinstance(step, dict):
-                        step_data = step
-                    else:
-                        step_data = {
-                            "step_type": getattr(step, "step_type", "ANALYSIS"),
-                            "description": getattr(step, "description", ""),
-                            "details": getattr(step, "details", {})
-                        }
-
-                    await ws_manager.send_message(
-                        store_id,
-                        {
-                            "event": "reasoning_step",
-                            "data": {
-                                "step_number": step_data.get("step_number"),
-                                "step_type": step_data.get("step_type"),
-                                "icon": step_data.get("icon", "💡"),
-                                "title": step_data.get("title", ""),
-                                "description": step_data.get("description", ""),
-                                "details": step_data.get("details", {})
-                            },
-                            "timestamp": datetime.now().isoformat()
-                        }
-                    )
+                await stream_reasoning_steps(
+                    ws_manager, store_id, response.structured_data["reasoning_steps"]
+                )
 
             # Send chat response
             await ws_manager.send_chat_message(
@@ -153,73 +145,40 @@ async def process_message_background(
                     store_context,
                     products_data["products"]
                 )
+                # The first step was announced above
+                await stream_reasoning_steps(ws_manager, store_id, response.reasoning_steps[1:])
 
                 # Extract transactions and update inventory
                 if response.structured_data.get("transactions"):
                     inventory = store_data["current_inventory"]
                     engine = InventoryEngine(store_id, inventory)
 
-                    transactions = response.structured_data["transactions"]
-                    total_revenue = 0
-                    total_items = 0
+                    for txn in response.structured_data["transactions"]:
+                        quantity = txn.get("quantity", 0)
+                        result = engine.apply_transaction(
+                            product_id=txn.get("product_id"),
+                            quantity_change=-quantity,  # Negative for sales
+                            transaction_type=txn.get("payment_type", "cash"),
+                            price=txn.get("amount"),
+                            customer_name=txn.get("customer_name"),
+                            source="kacchi_parchi"
+                        )
+                        if result["status"] != "ok":
+                            logger.warning(f"Skipped parchi line: {result['message']}")
+                            continue
 
-                    for txn in transactions:
-                        # Apply each transaction to inventory
-                        try:
-                            result = engine.apply_transaction(
-                                product_id=txn.get("product_id"),
-                                quantity=-txn.get("quantity", 0),  # Negative for sales
-                                transaction_type="sale",
-                                price=txn.get("price"),
-                                payment_type=txn.get("payment_type", "cash"),
-                                customer_name=txn.get("customer_name")
-                            )
-
-                            # Send inventory update via WebSocket
-                            await ws_manager.send_message(
-                                store_id,
-                                {
-                                    "event_type": "inventory_update",
-                                    "data": {
-                                        "product_id": txn.get("product_id"),
-                                        "product_name": txn.get("product_name"),
-                                        "quantity_change": -txn.get("quantity", 0),
-                                        "new_stock": result.get("new_stock", 0)
-                                    }
-                                }
-                            )
-
-                            total_revenue += txn.get("amount", 0)
-                            total_items += txn.get("quantity", 0)
-
-                        except Exception as e:
-                            logger.warning(f"Failed to apply transaction: {e}")
-
-                    # Send P&L update
-                    await ws_manager.send_message(
-                        store_id,
-                        {
-                            "event_type": "pnl_update",
-                            "data": {
-                                "revenue_change": total_revenue,
-                                "items_sold": total_items
-                            }
-                        }
-                    )
-
-                    # Update udhaar if any credit sales
-                    udhaar_total = sum(
-                        txn.get("amount", 0)
-                        for txn in transactions
-                        if txn.get("payment_type") == "credit"
-                    )
-                    if udhaar_total > 0:
-                        await ws_manager.send_message(
+                        await ws_manager.send_inventory_update(
                             store_id,
-                            {
-                                "event_type": "udhaar_update",
-                                "data": {"amount_change": udhaar_total}
-                            }
+                            product_id=txn["product_id"],
+                            product_name=txn.get("product_name", txn["product_id"]),
+                            old_stock=result["old_stock"],
+                            new_stock=result["new_stock"],
+                            change=result["change"],
+                            transaction_type="sale",
+                            reason="Kacchi parchi",
+                            days_of_stock=result["days_of_stock"],
+                            status=result["stock_status"],
+                            alerts=result["alerts"]
                         )
 
                 # Send response
@@ -244,6 +203,8 @@ async def process_message_background(
                     store_context,
                     products_data["products"]
                 )
+                # The first step was announced above
+                await stream_reasoning_steps(ws_manager, store_id, response.reasoning_steps[1:])
 
                 # Extract detected products and update inventory
                 if response.structured_data.get("products_detected"):
@@ -267,6 +228,7 @@ async def process_message_background(
                         store_id,
                         "ORDER_GENERATION",
                         "Generating procurement order...",
+                        step_number=len(response.reasoning_steps) + 1,
                         icon="🛒"
                     )
 
@@ -274,9 +236,19 @@ async def process_message_background(
                     with open(settings.DISTRIBUTOR_PRICING_PATH, "r") as f:
                         distributors_data = json.load(f)
 
+                    # Forecasts need the current stock of each product
+                    inventory = store_data["current_inventory"]
+                    products_with_stock = [
+                        {
+                            **product,
+                            "current_stock": inventory.get(product["sku_id"], {}).get("current_stock", 0)
+                        }
+                        for product in products_data["products"]
+                    ]
+
                     # Generate order
                     order = generate_procurement_order(
-                        products=products_data["products"],
+                        products=products_with_stock,
                         distributors=distributors_data["distributors"],
                         context=store_context,
                         store_id=store_id
@@ -313,6 +285,8 @@ async def process_message_background(
                 message.content,
                 store_context
             )
+            # The first step was announced above
+            await stream_reasoning_steps(ws_manager, store_id, response.reasoning_steps[1:])
 
             # Send response
             await ws_manager.send_chat_message(

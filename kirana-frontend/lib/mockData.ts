@@ -105,6 +105,12 @@ export const MOCK_STORE_PROFILE: StoreProfile = {
  * Mock Inventory State
  */
 export const MOCK_INVENTORY: InventoryState = {
+  store_id: MOCK_STORE_PROFILE.store_id,
+  total_products: MOCK_STORE_PROFILE.products.length,
+  low_stock_count: MOCK_STORE_PROFILE.products.filter((p) => p.status === 'warning').length,
+  critical_stock_count: MOCK_STORE_PROFILE.products.filter((p) => p.status === 'critical').length,
+  products: MOCK_STORE_PROFILE.products,
+  alerts: [],
   inventory: {
     maggi_70g: {
       current_stock: 3,

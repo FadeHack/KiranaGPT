@@ -169,7 +169,9 @@ class WebSocketManager:
             event=WebSocketEventType.REASONING_STEP.value,
             data={
                 "step_number": step_number or 1,
+                "stepNumber": step_number or 1,  # Frontend alias
                 "step_type": step_type,
+                "type": step_type,  # Frontend alias
                 "title": title,  # Frontend field
                 "description": description,
                 "icon": icon,
@@ -330,13 +332,17 @@ class WebSocketManager:
         # Add frontend-compatible fields
         enhanced_order_data = {**order_data}
 
-        # Rename total_savings to savings_vs_default for frontend
-        if "total_savings" in enhanced_order_data:
-            enhanced_order_data["savings_vs_default"] = enhanced_order_data["total_savings"]
+        # The frontend reads totals from the top level, as plain numbers
+        enhanced_order_data["total_cost"] = order_data["summary"]["total_cost"]
+        enhanced_order_data["savings_vs_default"] = order_data["savings_vs_default"]["amount"]
+        enhanced_order_data["distributor_split"] = [
+            {**split, "amount": split["total_amount"]}
+            for split in order_data["distributor_split"]
+        ]
 
-        # Add upi_deeplink from first UPI link if available
-        if "upi_links" in enhanced_order_data and len(enhanced_order_data["upi_links"]) > 0:
-            enhanced_order_data["upi_deeplink"] = enhanced_order_data["upi_links"][0].get("upi_link", "")
+        # Add upi_deeplink from the first UPI link if available
+        if order_data.get("upi_deeplinks"):
+            enhanced_order_data["upi_deeplink"] = order_data["upi_deeplinks"][0]["upi_link"]
 
         # Add valid_until (24 hours from now)
         from datetime import timedelta

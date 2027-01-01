@@ -5,6 +5,7 @@ Handles text, image, and voice processing with the Gemini API
 
 import json
 import base64
+from datetime import datetime
 from typing import Dict, Any, Optional, List
 from pathlib import Path
 from loguru import logger
@@ -13,6 +14,14 @@ import google.generativeai as genai
 from config.settings import settings
 from config.system_prompt import get_prompt
 from models.gemini import GeminiResponse, ReasoningStep
+
+
+# Saved demo reply -> GeminiResponse.response_type
+DEMO_RESPONSE_TYPES = {
+    "shelf": "shelf_analysis",
+    "parchi": "parchi_reading",
+    "voice": "voice_processing",
+}
 
 
 class GeminiService:
@@ -197,6 +206,16 @@ class GeminiService:
         Returns:
             GeminiResponse with answer
         """
+        if self.demo_mode:
+            return GeminiResponse(
+                response_type="general",
+                raw_response="",
+                message_to_owner=(
+                    "Demo mode mein main sirf saved replies dikha sakta hoon. "
+                    "Shelf photo ya voice message bhejiye!"
+                )
+            )
+
         try:
             # Get system prompt
             prompt = get_prompt("general_query", store_context)
@@ -469,7 +488,7 @@ class GeminiService:
                 logger.warning(f"Demo response file not found: {demo_path}")
                 # Return placeholder
                 return GeminiResponse(
-                    response_type=f"{response_type}_demo",
+                    response_type=DEMO_RESPONSE_TYPES[response_type],
                     raw_response="{}",
                     structured_data={},
                     reasoning_steps=[],
@@ -485,17 +504,22 @@ class GeminiService:
             # Parse cached data into GeminiResponse
             reasoning_steps = []
             if "reasoning_steps" in cached_data:
-                for step in cached_data["reasoning_steps"]:
+                for number, step in enumerate(cached_data["reasoning_steps"], start=1):
+                    step_type = step["step_type"]
                     reasoning_steps.append(ReasoningStep(
-                        step_type=step.get("type", "ANALYSIS"),
+                        step_number=step.get("step_number", number),
+                        step_type=step_type,
+                        icon=step.get("icon", "📌"),
+                        title=step.get("title", step_type.replace("_", " ").title()),
                         description=step.get("description", ""),
-                        details=step.get("details", {})
+                        details=step.get("details", {}),
+                        timestamp=datetime.now().isoformat()
                     ))
 
             return GeminiResponse(
-                response_type=f"{response_type}_demo",
+                response_type=DEMO_RESPONSE_TYPES[response_type],
                 raw_response=json.dumps(cached_data),
-                structured_data=cached_data,
+                structured_data=cached_data.get("structured_data", {}),
                 reasoning_steps=reasoning_steps,
                 message_to_owner=cached_data.get(
                     "message_to_owner",
