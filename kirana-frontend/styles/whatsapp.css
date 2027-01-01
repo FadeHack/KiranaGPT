@@ -1,0 +1,309 @@
+/* WhatsApp-specific styles */
+
+/* WhatsApp chat background pattern */
+.whatsapp-chat-bg {
+  background-color: #e5ddd5;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+  background-size: 20px 20px;
+  position: relative;
+}
+
+.whatsapp-chat-bg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d9d9d9' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Custom scrollbar for chat area */
+.whatsapp-chat-bg::-webkit-scrollbar {
+  width: 6px;
+}
+
+.whatsapp-chat-bg::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.whatsapp-chat-bg::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+}
+
+.whatsapp-chat-bg::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Message bubble sent (user) */
+.message-bubble-sent {
+  background: #00a884;
+  color: white;
+  border-radius: 7.5px 7.5px 0 7.5px;
+  max-width: 70%;
+  margin-left: auto;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+  position: relative;
+  word-wrap: break-word;
+}
+
+/* Message bubble received (AI) */
+.message-bubble-received {
+  background: white;
+  color: #000;
+  border: 1px solid #e5e5e5;
+  border-radius: 7.5px 7.5px 7.5px 0;
+  max-width: 70%;
+  margin-right: auto;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+  position: relative;
+  word-wrap: break-word;
+}
+
+/* Message timestamp */
+.message-timestamp {
+  font-size: 11px;
+  opacity: 0.6;
+  margin-top: 4px;
+  text-align: right;
+  user-select: none;
+}
+
+/* Message status (read, delivered, sent) */
+.message-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+/* Voice message waveform container */
+.voice-waveform {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.voice-waveform-bar {
+  width: 2px;
+  background: currentColor;
+  border-radius: 1px;
+  transition: height 0.1s ease;
+}
+
+/* Image preview in message */
+.message-image {
+  max-width: 100%;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.message-image:hover {
+  opacity: 0.9;
+}
+
+/* Loading spinner for messages */
+.message-loading {
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+}
+
+.message-loading-dot {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: message-loading-pulse 1.4s infinite ease-in-out both;
+}
+
+.message-loading-dot:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.message-loading-dot:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes message-loading-pulse {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Input bar styles */
+.whatsapp-input-bar {
+  background: #f0f2f5;
+  height: 50px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.whatsapp-input-button {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  color: #54656f;
+}
+
+.whatsapp-input-button:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.whatsapp-input-button:active {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.whatsapp-text-input {
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: white;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: #3b4a54;
+}
+
+.whatsapp-text-input::placeholder {
+  color: #8696a0;
+}
+
+/* Recording indicator */
+.recording-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d9534f;
+  animation: recording-pulse 1.5s infinite;
+}
+
+@keyframes recording-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.recording-timer {
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Media preview modal */
+.media-preview-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  cursor: pointer;
+}
+
+.media-preview-image {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+}
+
+.media-preview-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+}
+
+.media-preview-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Animations */
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.message-bubble-sent {
+  animation: slideInRight 0.2s ease-out;
+}
+
+.message-bubble-received {
+  animation: slideInLeft 0.2s ease-out;
+}
+
+/* Typing indicator */
+.typing-dot {
+  width: 8px;
+  height: 8px;
+  background: #90949c;
+  border-radius: 50%;
+  animation: typing-bounce 1.4s infinite ease-in-out;
+}
+
+@keyframes typing-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+  30% {
+    transform: translateY(-10px);
+    opacity: 1;
+  }
+}
